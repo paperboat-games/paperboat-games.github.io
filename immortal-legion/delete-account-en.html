@@ -38,7 +38,7 @@ nav{font-size:.92em;margin-bottom:1em}nav a{margin-right:.9em}
 <li>You are signed out on all devices immediately and cannot play until deletion.</li>
 <li>Your account is deleted 30 days after the request, or up to 3 days later if a payment is still being processed.</li>
 <li>Before the 30 days pass, sign in to the game with the same Google account and choose "Cancel deletion and continue" to cancel. Signing in alone does not cancel the request, and signing in after the deadline only shows a "deletion in progress" notice.</li>
-<li>Deleted information cannot be restored. Signing in again with the same Google account starts a new account, and purchased products (such as ad removal) are not restored.</li>
+<li>Deleted information cannot be restored. Signing in again with the same Google account starts a new account, and purchased products (such as ad removal) are not restored. If your Google Play account still owns a permanent product, you may not be able to buy it again, so contact support before requesting deletion if needed.</li>
 </ul>
 <h2>What is deleted and what is kept</h2>
 <table>
@@ -55,7 +55,11 @@ nav{font-size:.92em;margin-bottom:1em}nav a{margin-right:.9em}
 </tr>
 <tr>
 <td>Game data</td>
-<td>Lord name and profile, progress, units, equipment, currencies (including remaining paid currency), rights to purchased products, mail, achievements, rankings, diagnostics, terms consent records</td>
+<td>Lord name and profile, progress, units, equipment, currencies (including remaining paid currency), rights to purchased products, mail, achievements, rankings, diagnostics, terms consent records, ad reward records, payment attempts that did not complete</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>Report records not linked to a sanction or an open operations case</td>
 </tr>
 <tr>
 <td>Social</td>
@@ -74,7 +78,7 @@ nav{font-size:.92em;margin-bottom:1em}nav a{margin-right:.9em}
 </thead>
 <tbody>
 <tr>
-<td>Records of contracts and withdrawals, payments and supply of goods (order number, product, amount, time)</td>
+<td>Records of contracts and withdrawals, payments and supply of goods for actual payments and refunds (order number, product, amount, time)</td>
 <td>5 years</td>
 <td>Enforcement Decree of the Korean Act on Consumer Protection in Electronic Commerce, Article 6</td>
 </tr>
@@ -84,19 +88,14 @@ nav{font-size:.92em;margin-bottom:1em}nav a{margin-right:.9em}
 <td>Same decree</td>
 </tr>
 <tr>
-<td>Report and sanction records (may include copies of the name and chat text at the time of the report)</td>
-<td>Public chat report evidence: 30 days after the report; operations case records: 30 days after the case is closed</td>
-<td>Handling reports, preventing repeat abuse, disputes</td>
+<td>Sanction and open operations case records with linked reports and name change records (may include copies of the name and chat text at the time)</td>
+<td>Operations cases: 30 days after closing; sanction records: as long as needed to deal with abuse</td>
+<td>Preventing repeat abuse and handling disputes</td>
 </tr>
 <tr>
-<td>Operations investigation snapshots</td>
-<td>10 days after creation</td>
+<td>Operations investigation copies</td>
+<td>General investigations: 10 days; operations case investigations: 30 days after closing</td>
 <td>Investigating errors and abuse</td>
-</tr>
-<tr>
-<td>Battle record exports for investigation (internal numbers only, no names)</td>
-<td>Until 90 days after the Service is declared stable</td>
-<td>Investigating launch-period errors</td>
 </tr>
 <tr>
 <td>Server backups</td>
@@ -105,6 +104,7 @@ nav{font-size:.92em;margin-bottom:1em}nav a{margin-right:.9em}
 </tr>
 </tbody>
 </table>
+<p>Battle record exports for investigation (internal numbers only, no names) are no longer created once deletion starts, and the account is removed from existing exports at the next regular cleanup.</p>
 <p>We do not store email addresses on our servers. Advertising IDs and similar data collected by ad SDKs follow each ad provider's policy.</p>
 <p>Remaining paid currency and items are lost on deletion and are not refunded. If you want a refund, contact us before requesting deletion. See the <a href="privacy-en.html">Privacy Policy</a> for details.</p>
 </body>
