@@ -19,6 +19,61 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <nav><a href="terms-en.html">Terms of Service</a><a href="privacy-en.html">Privacy Policy</a><a href="operation-policy-en.html">Operation Policy</a><a href="delete-account-en.html">Account Deletion</a><a href="support-en.html">Support</a></nav>
 <nav class="langs"><a href="support.html" hreflang="ko">한국어</a><a href="support-ja.html" hreflang="ja">日本語</a><a href="support-zh-Hant.html" hreflang="zh-Hant">繁體中文</a></nav>
 <h1>Immortal Legion Support</h1>
+<style>
+.cs-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1.4em 0}
+.cs-form label{display:block;font-weight:600;margin:.8em 0 .3em}
+.cs-form select,.cs-form textarea,.cs-form input{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #8888;border-radius:6px;background:transparent;color:inherit}
+.cs-form textarea{min-height:9em}
+.cs-form .cs-info{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:.92em}
+.cs-form .cs-info input{padding:4px 6px;opacity:.85}
+.cs-form .cs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.cs-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.cs-form button.primary{background:#2f6fde;border-color:#2f6fde;color:#fff}
+.cs-form .cs-note{font-size:.9em;opacity:.85}
+</style>
+<section class="cs-form" id="contact-form">
+<h2>Contact us by email</h2>
+<p class="cs-note">Choose a topic and describe the issue. Your email app opens with the device details below included.</p>
+<label for="cs-type">Topic</label><select id="cs-type"><option>Purchases and refunds</option><option>Account and sign-in</option><option>Bug or error</option><option>Sanction appeal</option><option>Account deletion</option><option>Other</option></select>
+<label for="cs-body">Details</label><textarea id="cs-body" placeholder="Tell us when it happened, on which screen, and what you saw."></textarea>
+<label>Filled in automatically</label><div class="cs-info"><span>App version</span><input id="cs-ver" readonly><span>Build</span><input id="cs-build" readonly><span>Device</span><input id="cs-model" readonly><span>OS</span><input id="cs-os" readonly><span>Language</span><input id="cs-lang" readonly><span>Public ID</span><input id="cs-uid" readonly></div>
+<div class="cs-actions"><button type="button" class="primary" id="cs-send">Send by email</button><button type="button" id="cs-copy-addr">Copy address</button><button type="button" id="cs-copy-body">Copy message</button></div>
+<p class="cs-note" id="cs-status" role="status"></p>
+<p class="cs-note">Attach screenshots in your email app. If no email app opens, copy the address and message into the email service you use.</p>
+</section>
+<script>
+(function(){
+  var L = {"heading": "Contact us by email", "intro": "Choose a topic and describe the issue. Your email app opens with the device details below included.", "type": "Topic", "types": ["Purchases and refunds", "Account and sign-in", "Bug or error", "Sanction appeal", "Account deletion", "Other"], "body": "Details", "placeholder": "Tell us when it happened, on which screen, and what you saw.", "info": "Filled in automatically", "fields": {"ver": "App version", "build": "Build", "model": "Device", "os": "OS", "lang": "Language", "uid": "Public ID"}, "send": "Send by email", "copyAddr": "Copy address", "copyBody": "Copy message", "copied": "Copied.", "attach": "Attach screenshots in your email app. If no email app opens, copy the address and message into the email service you use.", "game": "Immortal Legion", "subject": "[Immortal Legion] {type}", "empty": "(none)"}, EMAIL = "paperboathelp@gmail.com";
+  var KEYS = ["ver","build","model","os","lang","uid"];
+  var SAFE = /^[A-Za-z0-9 ._()+\-\/,:]{1,64}$/;
+  var vals = {};
+  var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+  KEYS.forEach(function(k){
+    var v = (params.get(k) || "").trim();
+    vals[k] = SAFE.test(v) ? v : "";
+    var el = document.getElementById("cs-" + k);
+    if (el) el.value = vals[k] || L.empty;
+  });
+  function compose(){
+    var type = document.getElementById("cs-type").value;
+    var lines = [document.getElementById("cs-body").value.trim(), "", "----"];
+    KEYS.forEach(function(k){ lines.push(L.fields[k] + ": " + (vals[k] || L.empty)); });
+    var subject = L.subject.replace("{type}", type) + (vals.uid ? " (" + vals.uid + ")" : "");
+    return {subject: subject, body: lines.join("\n")};
+  }
+  function copy(text, btn){
+    var done = function(){ var s = document.getElementById("cs-status"); s.textContent = L.copied; };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function(){});
+  }
+  document.getElementById("cs-send").addEventListener("click", function(){
+    var m = compose();
+    location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(m.subject) + "&body=" + encodeURIComponent(m.body);
+  });
+  document.getElementById("cs-copy-addr").addEventListener("click", function(){ copy(EMAIL); });
+  document.getElementById("cs-copy-body").addEventListener("click", function(){ var m = compose(); copy(m.subject + "\n\n" + m.body); });
+})();
+</script>
+
 <p>For gameplay, purchases and refunds, account questions, or bug reports, please email us.</p>
 <p><strong>paperboathelp@gmail.com</strong></p>
 <p>To help us respond quickly, please include:</p>

@@ -19,6 +19,61 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <nav><a href="terms-ja.html">利用規約</a><a href="privacy-ja.html">プライバシーポリシー</a><a href="operation-policy-ja.html">運営ポリシー</a><a href="delete-account-ja.html">アカウント削除</a><a href="support-ja.html">お問い合わせ</a><a href="tokushoho-ja.html">特定商取引法に基づく表記</a></nav>
 <nav class="langs"><a href="support.html" hreflang="ko">한국어</a><a href="support-en.html" hreflang="en">English</a><a href="support-zh-Hant.html" hreflang="zh-Hant">繁體中文</a></nav>
 <h1>不滅の軍勢 サポート</h1>
+<style>
+.cs-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1.4em 0}
+.cs-form label{display:block;font-weight:600;margin:.8em 0 .3em}
+.cs-form select,.cs-form textarea,.cs-form input{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #8888;border-radius:6px;background:transparent;color:inherit}
+.cs-form textarea{min-height:9em}
+.cs-form .cs-info{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:.92em}
+.cs-form .cs-info input{padding:4px 6px;opacity:.85}
+.cs-form .cs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.cs-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.cs-form button.primary{background:#2f6fde;border-color:#2f6fde;color:#fff}
+.cs-form .cs-note{font-size:.9em;opacity:.85}
+</style>
+<section class="cs-form" id="contact-form">
+<h2>メールでお問い合わせ</h2>
+<p class="cs-note">お問い合わせの種類と内容を入力すると、下記の端末情報を含むメールがメールアプリで開きます。</p>
+<label for="cs-type">お問い合わせの種類</label><select id="cs-type"><option>決済・返金</option><option>アカウント・ログイン</option><option>不具合・エラー</option><option>利用制限への異議</option><option>アカウント削除</option><option>その他</option></select>
+<label for="cs-body">お問い合わせ内容</label><textarea id="cs-body" placeholder="いつ、どの画面で、何が起きたかをご記入ください。"></textarea>
+<label>自動入力された情報</label><div class="cs-info"><span>アプリのバージョン</span><input id="cs-ver" readonly><span>ビルド</span><input id="cs-build" readonly><span>端末</span><input id="cs-model" readonly><span>OS</span><input id="cs-os" readonly><span>言語</span><input id="cs-lang" readonly><span>公開ID</span><input id="cs-uid" readonly></div>
+<div class="cs-actions"><button type="button" class="primary" id="cs-send">メールで送る</button><button type="button" id="cs-copy-addr">アドレスをコピー</button><button type="button" id="cs-copy-body">本文をコピー</button></div>
+<p class="cs-note" id="cs-status" role="status"></p>
+<p class="cs-note">スクリーンショットは開いたメールアプリで添付してください。メールアプリが開かない場合は、アドレスと本文をコピーしてお使いのメールから送信してください。</p>
+</section>
+<script>
+(function(){
+  var L = {"heading": "メールでお問い合わせ", "intro": "お問い合わせの種類と内容を入力すると、下記の端末情報を含むメールがメールアプリで開きます。", "type": "お問い合わせの種類", "types": ["決済・返金", "アカウント・ログイン", "不具合・エラー", "利用制限への異議", "アカウント削除", "その他"], "body": "お問い合わせ内容", "placeholder": "いつ、どの画面で、何が起きたかをご記入ください。", "info": "自動入力された情報", "fields": {"ver": "アプリのバージョン", "build": "ビルド", "model": "端末", "os": "OS", "lang": "言語", "uid": "公開ID"}, "send": "メールで送る", "copyAddr": "アドレスをコピー", "copyBody": "本文をコピー", "copied": "コピーしました。", "attach": "スクリーンショットは開いたメールアプリで添付してください。メールアプリが開かない場合は、アドレスと本文をコピーしてお使いのメールから送信してください。", "game": "不滅の軍勢", "subject": "[不滅の軍勢] {type}のお問い合わせ", "empty": "（なし）"}, EMAIL = "paperboathelp@gmail.com";
+  var KEYS = ["ver","build","model","os","lang","uid"];
+  var SAFE = /^[A-Za-z0-9 ._()+\-\/,:]{1,64}$/;
+  var vals = {};
+  var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+  KEYS.forEach(function(k){
+    var v = (params.get(k) || "").trim();
+    vals[k] = SAFE.test(v) ? v : "";
+    var el = document.getElementById("cs-" + k);
+    if (el) el.value = vals[k] || L.empty;
+  });
+  function compose(){
+    var type = document.getElementById("cs-type").value;
+    var lines = [document.getElementById("cs-body").value.trim(), "", "----"];
+    KEYS.forEach(function(k){ lines.push(L.fields[k] + ": " + (vals[k] || L.empty)); });
+    var subject = L.subject.replace("{type}", type) + (vals.uid ? " (" + vals.uid + ")" : "");
+    return {subject: subject, body: lines.join("\n")};
+  }
+  function copy(text, btn){
+    var done = function(){ var s = document.getElementById("cs-status"); s.textContent = L.copied; };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function(){});
+  }
+  document.getElementById("cs-send").addEventListener("click", function(){
+    var m = compose();
+    location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(m.subject) + "&body=" + encodeURIComponent(m.body);
+  });
+  document.getElementById("cs-copy-addr").addEventListener("click", function(){ copy(EMAIL); });
+  document.getElementById("cs-copy-body").addEventListener("click", function(){ var m = compose(); copy(m.subject + "\n\n" + m.body); });
+})();
+</script>
+
 <p>本日本語版は日本の利用者に適用される法令を反映して作成したものです。韓国語版と内容が異なる場合、日本の利用者には本日本語版を適用します。</p>
 <p>ゲームの利用、決済・返金、アカウント、不具合の報告は、メールでお問い合わせください。</p>
 <p><strong>paperboathelp@gmail.com</strong></p>

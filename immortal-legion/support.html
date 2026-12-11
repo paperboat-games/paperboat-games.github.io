@@ -19,6 +19,61 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <nav><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a><a href="operation-policy.html">운영정책</a><a href="delete-account.html">계정 삭제</a><a href="support.html">고객 문의</a></nav>
 <nav class="langs"><a href="support-en.html" hreflang="en">English</a><a href="support-ja.html" hreflang="ja">日本語</a><a href="support-zh-Hant.html" hreflang="zh-Hant">繁體中文</a></nav>
 <h1>불멸의 군세 고객 문의</h1>
+<style>
+.cs-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1.4em 0}
+.cs-form label{display:block;font-weight:600;margin:.8em 0 .3em}
+.cs-form select,.cs-form textarea,.cs-form input{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #8888;border-radius:6px;background:transparent;color:inherit}
+.cs-form textarea{min-height:9em}
+.cs-form .cs-info{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:.92em}
+.cs-form .cs-info input{padding:4px 6px;opacity:.85}
+.cs-form .cs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.cs-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.cs-form button.primary{background:#2f6fde;border-color:#2f6fde;color:#fff}
+.cs-form .cs-note{font-size:.9em;opacity:.85}
+</style>
+<section class="cs-form" id="contact-form">
+<h2>메일로 문의하기</h2>
+<p class="cs-note">문의 유형과 내용만 적으면, 아래 기기 정보를 포함한 메일이 메일 앱에서 열립니다.</p>
+<label for="cs-type">문의 유형</label><select id="cs-type"><option>결제·환불</option><option>계정·로그인</option><option>오류·버그</option><option>이용 제한 이의</option><option>계정 삭제</option><option>기타</option></select>
+<label for="cs-body">문의 내용</label><textarea id="cs-body" placeholder="언제, 어떤 화면에서, 무엇이 일어났는지 적어 주세요."></textarea>
+<label>자동으로 채워진 정보</label><div class="cs-info"><span>앱 버전</span><input id="cs-ver" readonly><span>빌드</span><input id="cs-build" readonly><span>기기</span><input id="cs-model" readonly><span>OS</span><input id="cs-os" readonly><span>언어</span><input id="cs-lang" readonly><span>공개 ID</span><input id="cs-uid" readonly></div>
+<div class="cs-actions"><button type="button" class="primary" id="cs-send">메일로 보내기</button><button type="button" id="cs-copy-addr">주소 복사</button><button type="button" id="cs-copy-body">본문 복사</button></div>
+<p class="cs-note" id="cs-status" role="status"></p>
+<p class="cs-note">스크린샷은 열린 메일 앱에서 첨부해 주세요. 메일 앱이 열리지 않으면 주소와 본문을 복사해 사용하는 메일로 보내 주세요.</p>
+</section>
+<script>
+(function(){
+  var L = {"heading": "메일로 문의하기", "intro": "문의 유형과 내용만 적으면, 아래 기기 정보를 포함한 메일이 메일 앱에서 열립니다.", "type": "문의 유형", "types": ["결제·환불", "계정·로그인", "오류·버그", "이용 제한 이의", "계정 삭제", "기타"], "body": "문의 내용", "placeholder": "언제, 어떤 화면에서, 무엇이 일어났는지 적어 주세요.", "info": "자동으로 채워진 정보", "fields": {"ver": "앱 버전", "build": "빌드", "model": "기기", "os": "OS", "lang": "언어", "uid": "공개 ID"}, "send": "메일로 보내기", "copyAddr": "주소 복사", "copyBody": "본문 복사", "copied": "복사했습니다.", "attach": "스크린샷은 열린 메일 앱에서 첨부해 주세요. 메일 앱이 열리지 않으면 주소와 본문을 복사해 사용하는 메일로 보내 주세요.", "game": "불멸의 군세", "subject": "[불멸의 군세] {type} 문의", "empty": "(없음)"}, EMAIL = "paperboathelp@gmail.com";
+  var KEYS = ["ver","build","model","os","lang","uid"];
+  var SAFE = /^[A-Za-z0-9 ._()+\-\/,:]{1,64}$/;
+  var vals = {};
+  var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+  KEYS.forEach(function(k){
+    var v = (params.get(k) || "").trim();
+    vals[k] = SAFE.test(v) ? v : "";
+    var el = document.getElementById("cs-" + k);
+    if (el) el.value = vals[k] || L.empty;
+  });
+  function compose(){
+    var type = document.getElementById("cs-type").value;
+    var lines = [document.getElementById("cs-body").value.trim(), "", "----"];
+    KEYS.forEach(function(k){ lines.push(L.fields[k] + ": " + (vals[k] || L.empty)); });
+    var subject = L.subject.replace("{type}", type) + (vals.uid ? " (" + vals.uid + ")" : "");
+    return {subject: subject, body: lines.join("\n")};
+  }
+  function copy(text, btn){
+    var done = function(){ var s = document.getElementById("cs-status"); s.textContent = L.copied; };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function(){});
+  }
+  document.getElementById("cs-send").addEventListener("click", function(){
+    var m = compose();
+    location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(m.subject) + "&body=" + encodeURIComponent(m.body);
+  });
+  document.getElementById("cs-copy-addr").addEventListener("click", function(){ copy(EMAIL); });
+  document.getElementById("cs-copy-body").addEventListener("click", function(){ var m = compose(); copy(m.subject + "\n\n" + m.body); });
+})();
+</script>
+
 <p>게임 이용, 결제·환불, 계정, 오류 신고는 이메일로 문의해 주세요.</p>
 <p><strong>paperboathelp@gmail.com</strong></p>
 <p>빠른 확인을 위해 아래 내용을 함께 보내 주세요.</p>

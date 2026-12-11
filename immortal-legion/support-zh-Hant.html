@@ -19,6 +19,61 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <nav><a href="terms-zh-Hant.html">服務條款</a><a href="privacy-zh-Hant.html">隱私權政策</a><a href="operation-policy-zh-Hant.html">營運政策</a><a href="delete-account-zh-Hant.html">刪除帳號</a><a href="support-zh-Hant.html">客服</a></nav>
 <nav class="langs"><a href="support.html" hreflang="ko">한국어</a><a href="support-en.html" hreflang="en">English</a><a href="support-ja.html" hreflang="ja">日本語</a></nav>
 <h1>不滅軍勢 客服詢問</h1>
+<style>
+.cs-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1.4em 0}
+.cs-form label{display:block;font-weight:600;margin:.8em 0 .3em}
+.cs-form select,.cs-form textarea,.cs-form input{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #8888;border-radius:6px;background:transparent;color:inherit}
+.cs-form textarea{min-height:9em}
+.cs-form .cs-info{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:.92em}
+.cs-form .cs-info input{padding:4px 6px;opacity:.85}
+.cs-form .cs-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.cs-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.cs-form button.primary{background:#2f6fde;border-color:#2f6fde;color:#fff}
+.cs-form .cs-note{font-size:.9em;opacity:.85}
+</style>
+<section class="cs-form" id="contact-form">
+<h2>以電子郵件聯絡我們</h2>
+<p class="cs-note">選擇問題類型並填寫內容後，將在郵件應用程式中開啟包含下列裝置資訊的郵件。</p>
+<label for="cs-type">問題類型</label><select id="cs-type"><option>付款・退款</option><option>帳號・登入</option><option>錯誤・故障</option><option>使用限制申訴</option><option>刪除帳號</option><option>其他</option></select>
+<label for="cs-body">問題內容</label><textarea id="cs-body" placeholder="請填寫發生時間、畫面及情況。"></textarea>
+<label>自動填入的資訊</label><div class="cs-info"><span>App 版本</span><input id="cs-ver" readonly><span>組建</span><input id="cs-build" readonly><span>裝置</span><input id="cs-model" readonly><span>作業系統</span><input id="cs-os" readonly><span>語言</span><input id="cs-lang" readonly><span>公開ID</span><input id="cs-uid" readonly></div>
+<div class="cs-actions"><button type="button" class="primary" id="cs-send">以電子郵件傳送</button><button type="button" id="cs-copy-addr">複製地址</button><button type="button" id="cs-copy-body">複製內文</button></div>
+<p class="cs-note" id="cs-status" role="status"></p>
+<p class="cs-note">請於開啟的郵件應用程式中附加螢幕截圖。若未開啟郵件應用程式，請複製地址及內文，以您使用的電子郵件寄送。</p>
+</section>
+<script>
+(function(){
+  var L = {"heading": "以電子郵件聯絡我們", "intro": "選擇問題類型並填寫內容後，將在郵件應用程式中開啟包含下列裝置資訊的郵件。", "type": "問題類型", "types": ["付款・退款", "帳號・登入", "錯誤・故障", "使用限制申訴", "刪除帳號", "其他"], "body": "問題內容", "placeholder": "請填寫發生時間、畫面及情況。", "info": "自動填入的資訊", "fields": {"ver": "App 版本", "build": "組建", "model": "裝置", "os": "作業系統", "lang": "語言", "uid": "公開ID"}, "send": "以電子郵件傳送", "copyAddr": "複製地址", "copyBody": "複製內文", "copied": "已複製。", "attach": "請於開啟的郵件應用程式中附加螢幕截圖。若未開啟郵件應用程式，請複製地址及內文，以您使用的電子郵件寄送。", "game": "不滅軍勢", "subject": "[不滅軍勢] {type}問題", "empty": "（無）"}, EMAIL = "paperboathelp@gmail.com";
+  var KEYS = ["ver","build","model","os","lang","uid"];
+  var SAFE = /^[A-Za-z0-9 ._()+\-\/,:]{1,64}$/;
+  var vals = {};
+  var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+  KEYS.forEach(function(k){
+    var v = (params.get(k) || "").trim();
+    vals[k] = SAFE.test(v) ? v : "";
+    var el = document.getElementById("cs-" + k);
+    if (el) el.value = vals[k] || L.empty;
+  });
+  function compose(){
+    var type = document.getElementById("cs-type").value;
+    var lines = [document.getElementById("cs-body").value.trim(), "", "----"];
+    KEYS.forEach(function(k){ lines.push(L.fields[k] + ": " + (vals[k] || L.empty)); });
+    var subject = L.subject.replace("{type}", type) + (vals.uid ? " (" + vals.uid + ")" : "");
+    return {subject: subject, body: lines.join("\n")};
+  }
+  function copy(text, btn){
+    var done = function(){ var s = document.getElementById("cs-status"); s.textContent = L.copied; };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function(){});
+  }
+  document.getElementById("cs-send").addEventListener("click", function(){
+    var m = compose();
+    location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(m.subject) + "&body=" + encodeURIComponent(m.body);
+  });
+  document.getElementById("cs-copy-addr").addEventListener("click", function(){ copy(EMAIL); });
+  document.getElementById("cs-copy-body").addEventListener("click", function(){ var m = compose(); copy(m.subject + "\n\n" + m.body); });
+})();
+</script>
+
 <p>本中文版依中華民國（臺灣）相關法令就臺灣使用者適用之規定作成；其他事項與韓文版不一致時，對臺灣使用者以較有利者為準。</p>
 <p>遊戲使用、付款與退款、帳號、錯誤回報等問題，請以電子郵件詢問。</p>
 <p><strong>paperboathelp@gmail.com</strong></p>
