@@ -27,15 +27,114 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <li>於設定點選帳號刪除。</li>
 <li>確認說明後申請刪除。</li>
 </ol>
-<h2>方法2：無法開啟遊戲時（以電子郵件申請）</h2>
-<p>已刪除 App 或無法開啟遊戲者，請寫明下列內容，寄至 <strong>paperboathelp@gmail.com</strong>。</p>
+<h2>方法2：於網頁申請（Google 登入）</h2>
+<p>即使已刪除 App 或無法開啟遊戲，亦可以登入遊戲所用之 Google 帳號於本頁直接申請。勾選下方確認欄並以 Google 帳號確認本人後即受理，預定刪除時間將顯示於本畫面。</p>
+<style>
+.wd-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1em 0 1.4em}
+.wd-form label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.wd-form input[type=checkbox]{margin-top:.35em;width:1.1em;height:1.1em;flex:none}
+.wd-form .wd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.wd-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.wd-form button.primary{background:#c0392b;border-color:#c0392b;color:#fff}
+.wd-form button:disabled{opacity:.45;cursor:default}
+.wd-form .wd-note{font-size:.92em;opacity:.9}
+.wd-form #wd-google{margin-top:.6em;min-height:44px}
+.wd-form #wd-status{font-weight:600;margin:.8em 0 0}
+.wd-form #wd-status:empty{display:none}
+</style>
+<section class="wd-form" id="web-deletion">
+<noscript><p class="wd-note">此方式須啟用瀏覽器的 JavaScript。無法使用時，請使用下方電子郵件方式。</p></noscript>
+<label><input type="checkbox" id="wd-agree"><span>我已確認本頁說明（申請後30日、刪除及保存之資訊），並同意於申請後30日刪除所有世界之遊戲帳號與資料。</span></label>
+<div class="wd-actions"><button type="button" class="primary" id="wd-start" disabled>以 Google 帳號確認本人</button></div>
+<div id="wd-step" hidden><p class="wd-note">以登入遊戲所用之 Google 帳號登入後，即受理刪除申請。</p><div id="wd-google"></div></div>
+<p id="wd-status" role="status" aria-live="polite"></p>
+<div class="wd-actions"><button type="button" id="wd-retry" hidden>再試一次</button></div>
+</section>
+<script>
+(function(){
+  var L = {"agree": "我已確認本頁說明（申請後30日、刪除及保存之資訊），並同意於申請後30日刪除所有世界之遊戲帳號與資料。", "start": "以 Google 帳號確認本人", "signin": "以登入遊戲所用之 Google 帳號登入後，即受理刪除申請。", "loading": "準備中…", "sending": "正在傳送刪除申請…", "done": "已受理刪除申請，將於{date}刪除，並已自所有裝置登出。在此之前以同一 Google 帳號登入遊戲並選擇「取消刪除並繼續」，即可撤回。", "already": "已受理刪除申請，將於{date}刪除。如欲撤回，請在此之前以同一 Google 帳號登入遊戲並選擇「取消刪除並繼續」。", "noAccount": "此 Google 帳號沒有遊戲帳號。請確認是否為登入遊戲所用之 Google 帳號後再試一次。", "processing": "此帳號已在刪除處理中或已刪除。", "expired": "本人確認逾時或未能確認，請再試一次。", "busy": "要求過多，請稍後再試。", "unavailable": "目前無法於網頁申請。請稍後再試，或使用下方電子郵件方式。", "retry": "再試一次", "noscript": "此方式須啟用瀏覽器的 JavaScript。無法使用時，請使用下方電子郵件方式。"}, API = "https://immortal-legion.paperboat-games.com", CLIENT = "947551419212-eakk09m2dfc49bjma65gtf6pd6m7a0lm.apps.googleusercontent.com", LANG = "zh-Hant";
+  var agree = document.getElementById("wd-agree"), start = document.getElementById("wd-start");
+  var step = document.getElementById("wd-step"), button = document.getElementById("wd-google");
+  var status = document.getElementById("wd-status"), retry = document.getElementById("wd-retry");
+  var challenge = null, busy = false;
+  function show(text, canRetry){ status.textContent = text; retry.hidden = !canRetry; }
+  function when(iso){
+    try { return new Intl.DateTimeFormat(LANG, {dateStyle: "long", timeStyle: "short"}).format(new Date(iso)); }
+    catch (e) { return iso; }
+  }
+  function reset(){ challenge = null; busy = false; step.hidden = true; button.innerHTML = ""; start.disabled = !agree.checked; agree.disabled = false; }
+  function gis(){
+    return new Promise(function(ok, fail){
+      if (window.google && google.accounts && google.accounts.id) return ok();
+      var s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = function(){ ok(); }; s.onerror = function(){ fail(); };
+      document.head.appendChild(s);
+    });
+  }
+  function failed(res, body){
+    var code = body && body.code;
+    if (code === "NO_ACCOUNT" || res.status === 404) return show(L.noAccount, true);
+    if (code === "ACCOUNT_DELETION_PROCESSING" || code === "ACCOUNT_DELETED") return show(L.processing, false);
+    if (res.status === 429) return show(L.busy, true);
+    if (res.status === 401) return show(L.expired, true);
+    show(L.unavailable, true);
+  }
+  function submit(response){
+    if (!challenge || busy) return;
+    busy = true; step.hidden = true; show(L.sending, false);
+    var id = challenge.challengeId; challenge = null;
+    fetch(API + "/api/v1/web/account-deletion", {
+      method: "POST", headers: {"content-type": "application/json"}, credentials: "omit",
+      body: JSON.stringify({challengeId: id, credential: response.credential})
+    }).then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(body){
+        busy = false;
+        if (res.ok && body && body.status === "pending") {
+          agree.disabled = true; start.disabled = true;
+          // 응답에는 접수 여부가 없으므로, 요청 시각이 몇 분 전보다 오래면 이미 접수된 요청으로 본다
+          var earlier = Date.now() - Date.parse(body.requestedAt) > 5 * 60 * 1000;
+          return show((earlier ? L.already : L.done).replace("{date}", when(body.scheduledAt)), false);
+        }
+        failed(res, body);
+      });
+    }, function(){ busy = false; show(L.unavailable, true); });
+  }
+  agree.addEventListener("change", function(){ start.disabled = !agree.checked || busy; });
+  start.addEventListener("click", function(){
+    if (!agree.checked || busy) return;
+    busy = true; start.disabled = true; agree.disabled = true; show(L.loading, false);
+    Promise.all([
+      fetch(API + "/api/v1/web/account-deletion/challenge", {credentials: "omit"}).then(function(res){
+        if (!res.ok) return res.json().catch(function(){ return null; }).then(function(body){ throw {res: res, body: body}; });
+        return res.json();
+      }),
+      gis()
+    ]).then(function(r){
+      challenge = r[0]; busy = false;
+      google.accounts.id.initialize({client_id: CLIENT, nonce: challenge.nonce, callback: submit, auto_select: false, cancel_on_tap_outside: true});
+      button.innerHTML = "";
+      google.accounts.id.renderButton(button, {type: "standard", theme: "outline", size: "large", text: "signin_with", locale: LANG});
+      step.hidden = false; show("", false);
+    }, function(err){
+      busy = false;
+      if (err && err.res) failed(err.res, err.body); else show(L.unavailable, true);
+    });
+  });
+  retry.addEventListener("click", function(){ reset(); show("", false); });
+  reset();
+})();
+</script>
+
+<h2>方法3：以電子郵件申請</h2>
+<p>無法使用網頁申請者，請寫明下列內容，寄至 <strong>paperboathelp@gmail.com</strong>。</p>
 <ul>
 <li>主旨：不滅軍勢 帳號刪除申請</li>
 <li>登入遊戲時所用之 Google 帳號電子郵件地址（請由該地址寄出此郵件）</li>
 <li>君主名稱（遊戲暱稱）及世界</li>
 <li>若曾於遊戲內購買，請附 Google Play 訂單編號（以 GPA. 開頭，載於 Google Play 收據郵件）</li>
 </ul>
-<p>遊戲伺服器不儲存電子郵件地址，業者將以君主名稱、訂單編號等資料確認帳號。難以確認本人時，業者得要求補充資料，或請您重新安裝遊戲並以方法1申請。業者將自收到申請之日起7日內，以回信告知受理結果。</p>
+<p>遊戲伺服器不儲存電子郵件地址，業者將以君主名稱、訂單編號等資料確認帳號。難以確認本人時，業者得要求補充資料，或請您重新安裝遊戲並以方法1或方法2申請。業者將自收到申請之日起7日內，以回信告知受理結果。</p>
 <h2>申請刪除後之30日</h2>
 <ul>
 <li>申請後，所有裝置立即登出，至刪除完成前無法使用遊戲。</li>

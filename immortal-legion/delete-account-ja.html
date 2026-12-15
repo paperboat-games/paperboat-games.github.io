@@ -27,15 +27,114 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <li>設定でアカウント削除をタップします。</li>
 <li>案内を確認して削除を申請します。</li>
 </ol>
-<h2>方法2. ゲームを開けないとき（メールでの申請）</h2>
-<p>アプリを削除した、またはゲームを開けない場合は、次の内容を書いて <strong>paperboathelp@gmail.com</strong> までお送りください。</p>
+<h2>方法2. ウェブで申請（Googleログイン）</h2>
+<p>アプリを削除した、またはゲームを開けない場合でも、ゲームへのログインに使用したGoogleアカウントでこのページから申請できます。下の確認欄にチェックを入れ、Googleアカウントで本人確認をすると受け付けられ、削除予定日時がこの画面に表示されます。</p>
+<style>
+.wd-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1em 0 1.4em}
+.wd-form label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.wd-form input[type=checkbox]{margin-top:.35em;width:1.1em;height:1.1em;flex:none}
+.wd-form .wd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.wd-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.wd-form button.primary{background:#c0392b;border-color:#c0392b;color:#fff}
+.wd-form button:disabled{opacity:.45;cursor:default}
+.wd-form .wd-note{font-size:.92em;opacity:.9}
+.wd-form #wd-google{margin-top:.6em;min-height:44px}
+.wd-form #wd-status{font-weight:600;margin:.8em 0 0}
+.wd-form #wd-status:empty{display:none}
+</style>
+<section class="wd-form" id="web-deletion">
+<noscript><p class="wd-note">この方法にはブラウザのJavaScriptが必要です。使えない場合は、下記のメールでの申請をご利用ください。</p></noscript>
+<label><input type="checkbox" id="wd-agree"><span>このページの案内（申請後の30日間、削除・保管する情報）を確認し、申請から30日後にすべてのワールドのゲームアカウントとデータが削除されることに同意します。</span></label>
+<div class="wd-actions"><button type="button" class="primary" id="wd-start" disabled>Googleアカウントで本人確認</button></div>
+<div id="wd-step" hidden><p class="wd-note">ゲームへのログインに使用したGoogleアカウントでログインすると、すぐに削除申請が受け付けられます。</p><div id="wd-google"></div></div>
+<p id="wd-status" role="status" aria-live="polite"></p>
+<div class="wd-actions"><button type="button" id="wd-retry" hidden>もう一度試す</button></div>
+</section>
+<script>
+(function(){
+  var L = {"agree": "このページの案内（申請後の30日間、削除・保管する情報）を確認し、申請から30日後にすべてのワールドのゲームアカウントとデータが削除されることに同意します。", "start": "Googleアカウントで本人確認", "signin": "ゲームへのログインに使用したGoogleアカウントでログインすると、すぐに削除申請が受け付けられます。", "loading": "準備しています…", "sending": "削除申請を送信しています…", "done": "削除申請を受け付けました。{date}に削除します。すべての端末からログアウトしました。それまでに同じGoogleアカウントでゲームにログインし、「削除を取り消して続ける」を選ぶと撤回できます。", "already": "すでに削除申請を受け付けています。{date}に削除します。撤回するには、それまでに同じGoogleアカウントでゲームにログインし、「削除を取り消して続ける」を選んでください。", "noAccount": "このGoogleアカウントで登録したゲームアカウントはありません。ゲームへのログインに使用したGoogleアカウントか確認して、もう一度お試しください。", "processing": "このアカウントはすでに削除処理中か、削除済みです。", "expired": "本人確認の時間が過ぎたか、確認できませんでした。もう一度お試しください。", "busy": "リクエストが集中しています。しばらくしてからもう一度お試しください。", "unavailable": "現在ウェブから申請できません。しばらくしてからもう一度お試しいただくか、下記のメールでの申請をご利用ください。", "retry": "もう一度試す", "noscript": "この方法にはブラウザのJavaScriptが必要です。使えない場合は、下記のメールでの申請をご利用ください。"}, API = "https://immortal-legion.paperboat-games.com", CLIENT = "947551419212-eakk09m2dfc49bjma65gtf6pd6m7a0lm.apps.googleusercontent.com", LANG = "ja";
+  var agree = document.getElementById("wd-agree"), start = document.getElementById("wd-start");
+  var step = document.getElementById("wd-step"), button = document.getElementById("wd-google");
+  var status = document.getElementById("wd-status"), retry = document.getElementById("wd-retry");
+  var challenge = null, busy = false;
+  function show(text, canRetry){ status.textContent = text; retry.hidden = !canRetry; }
+  function when(iso){
+    try { return new Intl.DateTimeFormat(LANG, {dateStyle: "long", timeStyle: "short"}).format(new Date(iso)); }
+    catch (e) { return iso; }
+  }
+  function reset(){ challenge = null; busy = false; step.hidden = true; button.innerHTML = ""; start.disabled = !agree.checked; agree.disabled = false; }
+  function gis(){
+    return new Promise(function(ok, fail){
+      if (window.google && google.accounts && google.accounts.id) return ok();
+      var s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = function(){ ok(); }; s.onerror = function(){ fail(); };
+      document.head.appendChild(s);
+    });
+  }
+  function failed(res, body){
+    var code = body && body.code;
+    if (code === "NO_ACCOUNT" || res.status === 404) return show(L.noAccount, true);
+    if (code === "ACCOUNT_DELETION_PROCESSING" || code === "ACCOUNT_DELETED") return show(L.processing, false);
+    if (res.status === 429) return show(L.busy, true);
+    if (res.status === 401) return show(L.expired, true);
+    show(L.unavailable, true);
+  }
+  function submit(response){
+    if (!challenge || busy) return;
+    busy = true; step.hidden = true; show(L.sending, false);
+    var id = challenge.challengeId; challenge = null;
+    fetch(API + "/api/v1/web/account-deletion", {
+      method: "POST", headers: {"content-type": "application/json"}, credentials: "omit",
+      body: JSON.stringify({challengeId: id, credential: response.credential})
+    }).then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(body){
+        busy = false;
+        if (res.ok && body && body.status === "pending") {
+          agree.disabled = true; start.disabled = true;
+          // 응답에는 접수 여부가 없으므로, 요청 시각이 몇 분 전보다 오래면 이미 접수된 요청으로 본다
+          var earlier = Date.now() - Date.parse(body.requestedAt) > 5 * 60 * 1000;
+          return show((earlier ? L.already : L.done).replace("{date}", when(body.scheduledAt)), false);
+        }
+        failed(res, body);
+      });
+    }, function(){ busy = false; show(L.unavailable, true); });
+  }
+  agree.addEventListener("change", function(){ start.disabled = !agree.checked || busy; });
+  start.addEventListener("click", function(){
+    if (!agree.checked || busy) return;
+    busy = true; start.disabled = true; agree.disabled = true; show(L.loading, false);
+    Promise.all([
+      fetch(API + "/api/v1/web/account-deletion/challenge", {credentials: "omit"}).then(function(res){
+        if (!res.ok) return res.json().catch(function(){ return null; }).then(function(body){ throw {res: res, body: body}; });
+        return res.json();
+      }),
+      gis()
+    ]).then(function(r){
+      challenge = r[0]; busy = false;
+      google.accounts.id.initialize({client_id: CLIENT, nonce: challenge.nonce, callback: submit, auto_select: false, cancel_on_tap_outside: true});
+      button.innerHTML = "";
+      google.accounts.id.renderButton(button, {type: "standard", theme: "outline", size: "large", text: "signin_with", locale: LANG});
+      step.hidden = false; show("", false);
+    }, function(err){
+      busy = false;
+      if (err && err.res) failed(err.res, err.body); else show(L.unavailable, true);
+    });
+  });
+  retry.addEventListener("click", function(){ reset(); show("", false); });
+  reset();
+})();
+</script>
+
+<h2>方法3. メールでの申請</h2>
+<p>ウェブでの申請を利用できない場合は、次の内容を書いて <strong>paperboathelp@gmail.com</strong> までお送りください。</p>
 <ul>
 <li>件名：不滅の軍勢 アカウント削除申請</li>
 <li>ゲームへのログインに使用したGoogleアカウントのメールアドレス（そのアドレスからこのメールを送ってください）</li>
 <li>君主名（ゲーム内のニックネーム）とワールド</li>
 <li>ゲーム内で購入したことがある場合は、Google Playの注文番号（GPA.で始まる番号。Google Playの領収書メールに記載）</li>
 </ul>
-<p>ゲームサーバーはメールアドレスを保存していないため、君主名や注文番号などの情報でアカウントを確認します。本人確認が難しい場合は、追加情報をお願いするか、ゲームを再インストールして方法1で申請するようご案内することがあります。申請を受けた日から7日以内に、受付結果を返信でお知らせします。</p>
+<p>ゲームサーバーはメールアドレスを保存していないため、君主名や注文番号などの情報でアカウントを確認します。本人確認が難しい場合は、追加情報をお願いするか、ゲームを再インストールして方法1または方法2で申請するようご案内することがあります。申請を受けた日から7日以内に、受付結果を返信でお知らせします。</p>
 <h2>削除申請後の30日間</h2>
 <ul>
 <li>申請すると、すべての端末から直ちにログアウトされ、削除されるまでゲームを利用できません。</li>

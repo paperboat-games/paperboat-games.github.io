@@ -26,15 +26,114 @@ nav{font-size:.92em;margin-bottom:.4em}nav a{margin-right:.9em}nav.langs{margin-
 <li>Open Settings and choose account deletion.</li>
 <li>Review the notice and request deletion.</li>
 </ol>
-<h2>Option 2. If you cannot open the game (email request)</h2>
-<p>If you uninstalled the app or cannot open the game, email <strong>paperboathelp@gmail.com</strong> with:</p>
+<h2>Option 2. Request on the web (Google sign-in)</h2>
+<p>Even if you uninstalled the app or cannot open the game, you can request deletion on this page with the Google account you use for the game. Tick the box below and verify with your Google account. Your request is then received, and the scheduled deletion time is shown on this page.</p>
+<style>
+.wd-form{border:1px solid #8886;border-radius:8px;padding:14px 16px;margin:1em 0 1.4em}
+.wd-form label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.wd-form input[type=checkbox]{margin-top:.35em;width:1.1em;height:1.1em;flex:none}
+.wd-form .wd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:1em}
+.wd-form button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid #8888;background:#8881;color:inherit;cursor:pointer}
+.wd-form button.primary{background:#c0392b;border-color:#c0392b;color:#fff}
+.wd-form button:disabled{opacity:.45;cursor:default}
+.wd-form .wd-note{font-size:.92em;opacity:.9}
+.wd-form #wd-google{margin-top:.6em;min-height:44px}
+.wd-form #wd-status{font-weight:600;margin:.8em 0 0}
+.wd-form #wd-status:empty{display:none}
+</style>
+<section class="wd-form" id="web-deletion">
+<noscript><p class="wd-note">This option needs JavaScript enabled in your browser. If you cannot use it, use the email option below.</p></noscript>
+<label><input type="checkbox" id="wd-agree"><span>I have read this page (the 30 days after a request, and what is deleted and kept) and agree that 30 days after the request, my game accounts and data in all worlds will be deleted.</span></label>
+<div class="wd-actions"><button type="button" class="primary" id="wd-start" disabled>Verify with Google</button></div>
+<div id="wd-step" hidden><p class="wd-note">Sign in with the Google account you use for the game. Your deletion request is submitted as soon as you sign in.</p><div id="wd-google"></div></div>
+<p id="wd-status" role="status" aria-live="polite"></p>
+<div class="wd-actions"><button type="button" id="wd-retry" hidden>Try again</button></div>
+</section>
+<script>
+(function(){
+  var L = {"agree": "I have read this page (the 30 days after a request, and what is deleted and kept) and agree that 30 days after the request, my game accounts and data in all worlds will be deleted.", "start": "Verify with Google", "signin": "Sign in with the Google account you use for the game. Your deletion request is submitted as soon as you sign in.", "loading": "Getting ready…", "sending": "Sending your deletion request…", "done": "Your deletion request has been received. Your account will be deleted on {date}, and you have been signed out on all devices. To cancel before then, sign in to the game with the same Google account and choose \"Cancel deletion and continue\".", "already": "A deletion request is already in progress. Your account will be deleted on {date}. To cancel before then, sign in to the game with the same Google account and choose \"Cancel deletion and continue\".", "noAccount": "There is no game account for this Google account. Check that it is the Google account you use for the game, then try again.", "processing": "This account is already being deleted or has been deleted.", "expired": "Verification timed out or failed. Please try again.", "busy": "Too many requests. Please try again in a moment.", "unavailable": "Web requests are not available right now. Please try again later, or use the email option below.", "retry": "Try again", "noscript": "This option needs JavaScript enabled in your browser. If you cannot use it, use the email option below."}, API = "https://immortal-legion.paperboat-games.com", CLIENT = "947551419212-eakk09m2dfc49bjma65gtf6pd6m7a0lm.apps.googleusercontent.com", LANG = "en";
+  var agree = document.getElementById("wd-agree"), start = document.getElementById("wd-start");
+  var step = document.getElementById("wd-step"), button = document.getElementById("wd-google");
+  var status = document.getElementById("wd-status"), retry = document.getElementById("wd-retry");
+  var challenge = null, busy = false;
+  function show(text, canRetry){ status.textContent = text; retry.hidden = !canRetry; }
+  function when(iso){
+    try { return new Intl.DateTimeFormat(LANG, {dateStyle: "long", timeStyle: "short"}).format(new Date(iso)); }
+    catch (e) { return iso; }
+  }
+  function reset(){ challenge = null; busy = false; step.hidden = true; button.innerHTML = ""; start.disabled = !agree.checked; agree.disabled = false; }
+  function gis(){
+    return new Promise(function(ok, fail){
+      if (window.google && google.accounts && google.accounts.id) return ok();
+      var s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = function(){ ok(); }; s.onerror = function(){ fail(); };
+      document.head.appendChild(s);
+    });
+  }
+  function failed(res, body){
+    var code = body && body.code;
+    if (code === "NO_ACCOUNT" || res.status === 404) return show(L.noAccount, true);
+    if (code === "ACCOUNT_DELETION_PROCESSING" || code === "ACCOUNT_DELETED") return show(L.processing, false);
+    if (res.status === 429) return show(L.busy, true);
+    if (res.status === 401) return show(L.expired, true);
+    show(L.unavailable, true);
+  }
+  function submit(response){
+    if (!challenge || busy) return;
+    busy = true; step.hidden = true; show(L.sending, false);
+    var id = challenge.challengeId; challenge = null;
+    fetch(API + "/api/v1/web/account-deletion", {
+      method: "POST", headers: {"content-type": "application/json"}, credentials: "omit",
+      body: JSON.stringify({challengeId: id, credential: response.credential})
+    }).then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(body){
+        busy = false;
+        if (res.ok && body && body.status === "pending") {
+          agree.disabled = true; start.disabled = true;
+          // 응답에는 접수 여부가 없으므로, 요청 시각이 몇 분 전보다 오래면 이미 접수된 요청으로 본다
+          var earlier = Date.now() - Date.parse(body.requestedAt) > 5 * 60 * 1000;
+          return show((earlier ? L.already : L.done).replace("{date}", when(body.scheduledAt)), false);
+        }
+        failed(res, body);
+      });
+    }, function(){ busy = false; show(L.unavailable, true); });
+  }
+  agree.addEventListener("change", function(){ start.disabled = !agree.checked || busy; });
+  start.addEventListener("click", function(){
+    if (!agree.checked || busy) return;
+    busy = true; start.disabled = true; agree.disabled = true; show(L.loading, false);
+    Promise.all([
+      fetch(API + "/api/v1/web/account-deletion/challenge", {credentials: "omit"}).then(function(res){
+        if (!res.ok) return res.json().catch(function(){ return null; }).then(function(body){ throw {res: res, body: body}; });
+        return res.json();
+      }),
+      gis()
+    ]).then(function(r){
+      challenge = r[0]; busy = false;
+      google.accounts.id.initialize({client_id: CLIENT, nonce: challenge.nonce, callback: submit, auto_select: false, cancel_on_tap_outside: true});
+      button.innerHTML = "";
+      google.accounts.id.renderButton(button, {type: "standard", theme: "outline", size: "large", text: "signin_with", locale: LANG});
+      step.hidden = false; show("", false);
+    }, function(err){
+      busy = false;
+      if (err && err.res) failed(err.res, err.body); else show(L.unavailable, true);
+    });
+  });
+  retry.addEventListener("click", function(){ reset(); show("", false); });
+  reset();
+})();
+</script>
+
+<h2>Option 3. Email request</h2>
+<p>If you cannot use the web request, email <strong>paperboathelp@gmail.com</strong> with:</p>
 <ul>
 <li>Subject: Immortal Legion account deletion request</li>
 <li>The email address of the Google account you used to sign in to the game (please send the email from that address)</li>
 <li>Your Sovereign name (in-game nickname) and world</li>
 <li>If you have made a purchase in the game, your Google Play order number (starts with GPA., found in your Google Play receipt email)</li>
 </ul>
-<p>Our game server does not store email addresses, so we identify your account using details such as your Sovereign name and order number. If we cannot verify that the account is yours, we may ask for more information or ask you to reinstall the game and use Option 1. We will reply within 7 days of receiving your request.</p>
+<p>Our game server does not store email addresses, so we identify your account using details such as your Sovereign name and order number. If we cannot verify that the account is yours, we may ask for more information or ask you to reinstall the game and use Option 1 or Option 2. We will reply within 7 days of receiving your request.</p>
 <h2>The 30 days after a request</h2>
 <ul>
 <li>You are signed out on all devices immediately and cannot play until deletion.</li>
