@@ -668,3 +668,35 @@ zmaticoo.com, 5135063, RESELLER
 zmaticoo.com, 5135224, RESELLER
 zmaticoo.com, 5135302, RESELLER
 zoomd.com, 88478941, RESELLER
+adwmg.com, 159512, RESELLER, c9688a22012618e7
+appnexus.com, 17973, RESELLER, f5ab79cb980f11d1
+bigo.sg, adidz3dyfp, RESELLER
+bold-win.com, 1013, RESELLER, 71746737d0bab951
+bold-win.com, 1189, RESELLER, 71746737d0bab951
+e-planning.net, 79ded3cfca3d3b78, RESELLER, c1ba615865ed87b2
+freewheel.tv, 741650, RESELLER
+lijit.com, 606973, RESELLER, fafdf38b16bf6b2b
+loopme.com, 2896, RESELLER, 6c8d5f95897a5a3b
+media.net, 8CAXEGFDP, RESELLER
+media.net, 8CU5L226O, RESELLER
+media.net, 8CU675N41, RESELLER
+media.net, 8CU9B72O6, RESELLER
+media.net, 8CUH46N56, RESELLER
+media.net, 8CUSC3UJ7, RESELLER
+media.net, 8CUUQ286L, RESELLER
+monetrix.ai, 10761, RESELLER
+my-cast.tv, 987033, RESELLER, 8c33fe1bd714ffd7
+openx.com, 540393169, RESELLER, 6a698e2ec38604c6
+playdigo.com, 1965, RESELLER
+sharethrough.com, SniqCOMC, RESELLER, d53b998a7bd4ecd2
+smaato.com, 1100059345, RESELLER, 07bcf65f187117b4
+smartclip.net, 15458, RESELLER
+start.io, 131192070, RESELLER
+themediagrid.com, B8N9YH, RESELLER, 35d5010d7789b49d
+themediagrid.com, JVHG38, RESELLER, 9fac4a4a87c2a44f
+thunder-monetize.com, 2158729563, RESELLER
+triplelift.com, 14705-EB, RESELLER
+triplelift.com, 8614, RESELLER, 6c33edb13117fd86
+undertone.com, 4325, RESELLER
+verve.com, 1008379, RESELLER, 0c8f5958fc2d6270
+xandr.com, 7353, RESELLER
