@@ -1,0 +1,26 @@
+* { box-sizing:border-box }
+:root { color-scheme:dark; --ink:#fff6e9; --sub:#cdbfe5; --gold:#ffd56a; --mint:#86ffe1; --line:#51406a; --night:#140e27 }
+body {
+  margin:0; color:var(--ink); background:var(--night); font:16px/1.8 system-ui,"맑은 고딕",sans-serif;
+  word-break:keep-all; overflow-wrap:anywhere; -webkit-text-size-adjust:100%;
+}
+main,nav,footer { margin:auto; width:min(100% - 40px, 730px) }
+nav,footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20px; align-items:center; padding:20px 0; font-size:14px }
+nav { border-bottom:1px solid var(--line) }
+nav strong { font-size:18px; color:var(--gold) }
+footer { margin-top:44px; border-top:1px solid var(--line); color:var(--sub); padding-bottom:44px }
+a { color:var(--mint); text-underline-offset:4px }
+a:focus-visible { outline:3px solid var(--gold); outline-offset:5px }
+article { padding:12px 0 }
+h1,h2,h3 { text-wrap:balance; line-height:1.36; letter-spacing:-.035em }
+h1 { font-size:clamp(30px,5vw,44px); margin:36px 0 12px }
+h2 { color:var(--gold); font-size:23px; margin:34px 0 10px }
+h2[id] { scroll-margin-top:24px }
+h3 { font-size:18px; margin-bottom:5px; color:var(--ink) }
+p { color:var(--sub); margin:0 0 14px }
+b,strong { color:var(--ink) }
+.support { padding:clamp(60px,18vh,160px) 0; text-align:center }
+.support h1 { margin-top:0; color:var(--gold) }
+.support p { font-size:18px; text-wrap:balance }
+.support a { font-weight:650 }
+@media(max-width:430px){ body{font-size:15px} .support p{font-size:16px} }
